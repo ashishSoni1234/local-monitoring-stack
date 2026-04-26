@@ -1,0 +1,211 @@
+# =============================================================================
+# Prometheus Alert Rules
+# Each group is evaluated independently on the evaluation_interval
+# =============================================================================
+
+groups:
+
+  # ---------------------------------------------------------------------------
+  # CPU Alerts
+  # ---------------------------------------------------------------------------
+  - name: cpu_alerts
+    rules:
+
+      # Alert when CPU idle time drops below 20% (= CPU usage > 80%) for 2 min
+      - alert: HighCPUUsage
+        expr: |
+          (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])) by (instance)) * 100 > 80
+        for: 2m
+        labels:
+          severity: warning
+          category: cpu
+        annotations:
+          summary: "High CPU usage on {{ $labels.instance }}"
+          description: >
+            CPU usage is {{ printf "%.1f" $value }}% on instance {{ $labels.instance }}.
+            This has been above 80% for more than 2 minutes.
+          runbook_url: "https://runbooks.example.com/cpu-high"
+
+      # Critical alert at 95% CPU
+      - alert: CriticalCPUUsage
+        expr: |
+          (1 - avg(rate(node_cpu_seconds_total{mode="idle"}[2m])) by (instance)) * 100 > 95
+        for: 1m
+        labels:
+          severity: critical
+          category: cpu
+        annotations:
+          summary: "CRITICAL CPU usage on {{ $labels.instance }}"
+          description: >
+            CPU usage is {{ printf "%.1f" $value }}% on instance {{ $labels.instance }}.
+            Immediate attention required!
+
+  # ---------------------------------------------------------------------------
+  # Memory Alerts
+  # ---------------------------------------------------------------------------
+  - name: memory_alerts
+    rules:
+
+      # Alert when memory utilisation exceeds 85%
+      - alert: HighMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 1m
+        labels:
+          severity: warning
+          category: memory
+        annotations:
+          summary: "High memory usage on {{ $labels.instance }}"
+          description: >
+            Memory usage is {{ printf "%.1f" $value }}% on {{ $labels.instance }}.
+
+      # Critical at 95% memory
+      - alert: CriticalMemoryUsage
+        expr: |
+          (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 95
+        for: 30s
+        labels:
+          severity: critical
+          category: memory
+        annotations:
+          summary: "CRITICAL memory usage on {{ $labels.instance }}"
+          description: >
+            Memory usage is {{ printf "%.1f" $value }}% on {{ $labels.instance }}.
+            System may become unresponsive!
+
+  # ---------------------------------------------------------------------------
+  # Disk Alerts
+  # ---------------------------------------------------------------------------
+  - name: disk_alerts
+    rules:
+
+      # Alert when any filesystem uses more than 90% of its capacity
+      - alert: HighDiskUsage
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|vfat"}
+           / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|vfat"}) * 100 > 90
+        for: 1m
+        labels:
+          severity: warning
+          category: disk
+        annotations:
+          summary: "High disk usage on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: >
+            Disk at {{ $labels.mountpoint }} is {{ printf "%.1f" $value }}% full on
+            {{ $labels.instance }}.
+
+      # Critical at 95% disk
+      - alert: CriticalDiskUsage
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|vfat"}
+           / node_filesystem_size_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|vfat"}) * 100 > 95
+        for: 30s
+        labels:
+          severity: critical
+          category: disk
+        annotations:
+          summary: "CRITICAL disk usage on {{ $labels.instance }} ({{ $labels.mountpoint }})"
+          description: >
+            Disk at {{ $labels.mountpoint }} is {{ printf "%.1f" $value }}% full!
+            Write operations may begin to fail.
+
+      # Disk will fill up within 24 hours (predictive alert)
+      - alert: DiskWillFillIn24Hours
+        expr: |
+          predict_linear(node_filesystem_avail_bytes{fstype!~"tmpfs|fuse.lxcfs|squashfs|vfat"}[6h], 24*3600) < 0
+        for: 10m
+        labels:
+          severity: warning
+          category: disk
+        annotations:
+          summary: "Disk at {{ $labels.mountpoint }} will fill within 24h"
+          description: >
+            Based on current write rate, the disk at {{ $labels.mountpoint }} on
+            {{ $labels.instance }} is predicted to be full within 24 hours.
+
+  # ---------------------------------------------------------------------------
+  # Process Alerts
+  # ---------------------------------------------------------------------------
+  - name: process_alerts
+    rules:
+
+      # Alert when any single named process group uses more than 70% CPU
+      - alert: ProcessHighCPU
+        expr: |
+          rate(namedprocess_namegroup_cpu_seconds_total[1m]) * 100 > 70
+        for: 1m
+        labels:
+          severity: warning
+          category: process
+        annotations:
+          summary: "Process {{ $labels.groupname }} using high CPU"
+          description: >
+            Process group '{{ $labels.groupname }}' is consuming {{ printf "%.1f" $value }}%
+            CPU on {{ $labels.instance }}.
+
+      # Alert when a process group uses more than 2 GB of resident memory
+      - alert: ProcessHighMemory
+        expr: |
+          namedprocess_namegroup_memory_bytes{memtype="resident"} > 2 * 1024 * 1024 * 1024
+        for: 2m
+        labels:
+          severity: warning
+          category: process
+        annotations:
+          summary: "Process {{ $labels.groupname }} using excessive memory"
+          description: >
+            Process group '{{ $labels.groupname }}' is using
+            {{ humanize $value }}B of resident memory on {{ $labels.instance }}.
+
+  # ---------------------------------------------------------------------------
+  # Network Alerts
+  # ---------------------------------------------------------------------------
+  - name: network_alerts
+    rules:
+
+      # Alert on high network receive traffic (>= 100 MB/s per interface)
+      - alert: HighNetworkReceive
+        expr: |
+          rate(node_network_receive_bytes_total{device!~"lo|docker.*|veth.*|br.*"}[5m]) > 100 * 1024 * 1024
+        for: 2m
+        labels:
+          severity: warning
+          category: network
+        annotations:
+          summary: "High inbound network traffic on {{ $labels.instance }}/{{ $labels.device }}"
+          description: >
+            Interface {{ $labels.device }} on {{ $labels.instance }} is receiving
+            {{ humanize $value }}B/s.
+
+  # ---------------------------------------------------------------------------
+  # System Health Alerts
+  # ---------------------------------------------------------------------------
+  - name: system_health
+    rules:
+
+      # Alert if an exporter goes down (target becomes 0)
+      - alert: ExporterDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Exporter {{ $labels.job }} is down"
+          description: >
+            The scrape target {{ $labels.instance }} for job {{ $labels.job }}
+            has been unreachable for more than 1 minute.
+
+      # Alert on high system load (> number of CPU cores)
+      - alert: HighSystemLoad
+        expr: |
+          node_load15 > count(node_cpu_seconds_total{mode="idle"}) by (instance)
+        for: 5m
+        labels:
+          severity: warning
+          category: cpu
+        annotations:
+          summary: "High 15-minute load average on {{ $labels.instance }}"
+          description: >
+            15-minute load average ({{ printf "%.2f" $value }}) exceeds the number
+            of CPU cores on {{ $labels.instance }}.

@@ -1,0 +1,41 @@
+# =============================================================================
+# Process Exporter Configuration
+# Defines which processes to group and monitor
+# =============================================================================
+
+process_names:
+
+  # --- High-priority system processes ---
+  - name: "{{.Comm}}"           # group by executable name (catches most processes)
+    cmdline:
+      - '.+'                    # match anything
+
+  # --- Common services you might want to track individually ---
+  - name: "nginx"
+    cmdline:
+      - 'nginx'
+
+  - name: "docker"
+    cmdline:
+      - 'docker'
+
+  - name: "python"
+    cmdline:
+      - 'python'
+      - 'python3'
+
+  - name: "node"
+    cmdline:
+      - 'node'
+
+  - name: "postgres"
+    cmdline:
+      - 'postgres'
+
+  - name: "mysql"
+    cmdline:
+      - 'mysqld'
+
+  - name: "redis"
+    cmdline:
+      - 'redis-server'

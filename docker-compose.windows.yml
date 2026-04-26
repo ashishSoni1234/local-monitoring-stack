@@ -1,0 +1,46 @@
+# =============================================================================
+# docker-compose.override.yml — Windows / Docker Desktop override
+#
+# Purpose: On Windows, Docker Desktop runs inside a Linux VM (via WSL2 or HyperV).
+# The /proc, /sys, and / mounts in the base file map to the VM's filesystem,
+# which means Node Exporter and Process Exporter will report metrics for that
+# VM, not your Windows host. This is acceptable for learning/testing.
+#
+# HOW TO USE:
+#   Linux/macOS  → use docker-compose.yml as-is (no override needed)
+#   Windows      → rename this file to docker-compose.override.yml
+#                  Docker Compose auto-merges it with docker-compose.yml
+#
+# The override:
+#   - Keeps the /proc and /sys mounts (they map to the WSL2 VM, which is close
+#     enough for CPU, memory, and process monitoring)
+#   - Disables the rootfs mount (avoids Windows path issues)
+#   - Adds a pid:host setting so process-exporter can see host PIDs
+# =============================================================================
+
+version: '3.8'
+
+services:
+
+  node-exporter:
+    # On Windows + WSL2, these mounts point to the Linux VM — metrics are for
+    # the VM (your "host" from Docker's perspective), which is representative
+    # of actual system load when running Docker workloads.
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      # Rootfs mount is commented out on Windows to avoid NTFS permission issues.
+      # Disk metrics will show the VM disk, not the Windows C:\ drive.
+      # - /:/rootfs:ro
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.sysfs=/host/sys'
+      # Remove --path.rootfs since we're not mounting it
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
+  process-exporter:
+    # pid:host lets the container see processes on the host (WSL2 VM)
+    pid: host
+    volumes:
+      - /proc:/host/proc:ro
+      - ./process-exporter/config.yml:/etc/process-exporter/config.yml:ro

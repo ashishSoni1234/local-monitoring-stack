@@ -1,0 +1,19 @@
+# Files that should never be committed to version control
+.env
+
+# Editor artifacts
+.vscode/
+.idea/
+*.swp
+*~
+
+# macOS
+.DS_Store
+
+# Docker generated
+*.log
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo

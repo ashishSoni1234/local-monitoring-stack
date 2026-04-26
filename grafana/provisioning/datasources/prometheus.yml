@@ -1,0 +1,19 @@
+# =============================================================================
+# Grafana Datasource Provisioning
+# Automatically configures Prometheus as the default datasource on startup
+# =============================================================================
+
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy                         # Grafana backend proxies requests to Prometheus
+    url: http://prometheus:9090           # internal Docker network address
+    isDefault: true
+    version: 1
+    editable: false                       # prevent accidental GUI changes
+    jsonData:
+      timeInterval: "5s"                  # matches our scrape_interval
+      httpMethod: POST
+      queryTimeout: "60s"

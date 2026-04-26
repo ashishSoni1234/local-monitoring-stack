@@ -1,0 +1,17 @@
+# =============================================================================
+# Grafana Dashboard Provisioning
+# Automatically loads dashboard JSON files from the dashboards directory
+# =============================================================================
+
+apiVersion: 1
+
+providers:
+  - name: 'System Monitoring Dashboards'
+    orgId: 1
+    type: file
+    disableDeletion: false               # allow dashboard deletion from UI
+    editable: true                       # allow editing dashboards from UI
+    updateIntervalSeconds: 30            # how often to check for file changes
+    options:
+      path: /var/lib/grafana/dashboards  # mapped from ./grafana/dashboards
+      foldersFromFilesStructure: true    # create sub-folders from directory names

@@ -2,6 +2,8 @@
 
 > A production-grade SRE monitoring platform built with Prometheus, Grafana, and Alertmanager — containerized with Docker Compose. Designed to mirror real-world observability practices used in cloud-native security infrastructure.
 
+**📊 Live Dashboard Snapshot:** [System Metrics (CPU / RAM / Network)](https://ashishsoni370066.grafana.net/dashboard/snapshot/KGFkWcuYV4UDIubEhF2h7gcbIrLqgGzE) — Real metrics captured from local machine, forwarded to Grafana Cloud via Prometheus remote_write
+
 [![Stack](https://img.shields.io/badge/Stack-Prometheus%20%7C%20Grafana%20%7C%20Alertmanager-orange)](https://prometheus.io)
 [![Docker](https://img.shields.io/badge/Containerized-Docker%20Compose-blue)](https://docs.docker.com/compose)
 [![Language](https://img.shields.io/badge/Scripting-Python-green)](https://python.org)

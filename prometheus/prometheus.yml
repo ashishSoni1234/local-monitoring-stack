@@ -14,6 +14,15 @@ global:
     environment: 'production'
 
 # ---------------------------------------------------------------------------
+# Remote Write — forward all metrics to Grafana Cloud (Mimir)
+# ---------------------------------------------------------------------------
+remote_write:
+  - url: 'YOUR_GRAFANA_CLOUD_REMOTE_WRITE_URL'
+    basic_auth:
+      username: 'YOUR_GRAFANA_CLOUD_INSTANCE_ID'
+      password: 'YOUR_GRAFANA_CLOUD_API_KEY'
+
+# ---------------------------------------------------------------------------
 # Alertmanager integration — where to send fired alerts
 # ---------------------------------------------------------------------------
 alerting:
